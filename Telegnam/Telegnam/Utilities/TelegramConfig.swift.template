@@ -1,0 +1,108 @@
+//
+//  TelegramConfig.swift.template
+//  Telegnam
+//
+//  Created by Claude on 25.10.2025.
+//
+
+import Foundation
+
+/// Configuration for Telegram API
+/// Get your API ID and API Hash from https://my.telegram.org
+struct TelegramConfig {
+    // MARK: - API Configuration
+
+    /// Your API ID from https://my.telegram.org
+    /// ⚠️ IMPORTANT: Replace with your actual API ID
+    static let apiId: Int32 = 0 // TODO: Add your API ID here
+
+    /// Your API Hash from https://my.telegram.org
+    /// ⚠️ IMPORTANT: Replace with your actual API Hash
+    static let apiHash: String = "" // TODO: Add your API Hash here
+
+    // MARK: - App Configuration
+
+    /// System language code
+    static let systemLanguageCode: String = Locale.current.language.languageCode?.identifier ?? "en"
+
+    /// Device model
+    static let deviceModel: String = {
+        var systemInfo = utsname()
+        uname(&systemInfo)
+        let modelCode = withUnsafePointer(to: &systemInfo.machine) {
+            $0.withMemoryRebound(to: CChar.self, capacity: 1) {
+                String(validatingUTF8: $0)
+            }
+        }
+        return modelCode ?? "iOS Device"
+    }()
+
+    /// System version
+    static let systemVersion: String = {
+        let osVersion = ProcessInfo.processInfo.operatingSystemVersion
+        return "\(osVersion.majorVersion).\(osVersion.minorVersion).\(osVersion.patchVersion)"
+    }()
+
+    /// Application version
+    static let applicationVersion: String = {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+    }()
+
+    /// Database directory
+    static let databaseDirectory: String = {
+        let paths = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
+        let documentsDirectory = paths[0]
+        let tdlibPath = documentsDirectory.appendingPathComponent("tdlib")
+
+        // Create directory if it doesn't exist
+        try? FileManager.default.createDirectory(at: tdlibPath, withIntermediateDirectories: true)
+
+        return tdlibPath.path
+    }()
+
+    /// Files directory
+    static let filesDirectory: String = {
+        let paths = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
+        let documentsDirectory = paths[0]
+        let filesPath = documentsDirectory.appendingPathComponent("files")
+
+        // Create directory if it doesn't exist
+        try? FileManager.default.createDirectory(at: filesPath, withIntermediateDirectories: true)
+
+        return filesPath.path
+    }()
+
+    /// Use test DC (for testing)
+    static let useTestDC: Bool = false
+
+    /// Enable logging
+    static let enableLogging: Bool = true
+
+    /// Log verbosity level (0-1024)
+    static let logVerbosityLevel: Int32 = 2
+
+    // MARK: - Validation
+
+    /// Check if API credentials are configured
+    static var isConfigured: Bool {
+        return apiId != 0 && !apiHash.isEmpty
+    }
+
+    /// Get error message if not configured
+    static var configurationError: String? {
+        if !isConfigured {
+            return """
+            ⚠️ Telegram API not configured!
+
+            Please add your API credentials in TelegramConfig.swift:
+            1. Go to https://my.telegram.org
+            2. Log in with your phone number
+            3. Go to 'API development tools'
+            4. Create an application
+            5. Copy API ID and API Hash
+            6. Update TelegramConfig.swift with your credentials
+            """
+        }
+        return nil
+    }
+}
